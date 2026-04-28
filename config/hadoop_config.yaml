@@ -1,0 +1,295 @@
+# Hadoop 集群配置
+hadoop:
+  # HDFS 配置
+  hdfs:
+    namenode:
+      host: "localhost"
+      port: 9000
+      rpc_port: 8020
+    datanode:
+      count: 3
+      storage_dirs:
+        - "/hadoop/data/datanode1"
+        - "/hadoop/data/datanode2"
+        - "/hadoop/data/datanode3"
+    replication_factor: 3
+    block_size: 134217728  # 128MB
+    heart_beat_interval: 3
+
+  # YARN 配置
+  yarn:
+    resourcemanager:
+      host: "localhost"
+      scheduler_port: 8030
+      resource_tracker_port: 8031
+      admin_port: 8033
+      webapp_port: 8088
+    nodemanager:
+      count: 3
+      local_dirs:
+        - "/hadoop/data/nm-local-dir1"
+        - "/hadoop/data/nm-local-dir2"
+        - "/hadoop/data/nm-local-dir3"
+      log_dirs:
+        - "/hadoop/logs/userlogs"
+    scheduler:
+      type: "capacity"
+      minimum_allocation_mb: 1024
+      maximum_allocation_mb: 8192
+      minimum_allocation_vcores: 1
+      maximum_allocation_vcores: 4
+
+  # MapReduce 配置
+  mapreduce:
+    framework_name: "yarn"
+    jobhistory:
+      address: "localhost:10020"
+      webapp_address: "localhost:19888"
+    map:
+      memory_mb: 2048
+      java_opts: "-Xmx1638m"
+    reduce:
+      memory_mb: 4096
+      java_opts: "-Xmx3276m"
+
+# 数据存储路径配置
+data_storage:
+  hdfs_paths:
+    # 原始数据存储路径
+    raw:
+      gps_trajectory: "/user/taxi_prediction/raw/gps_trajectory"
+      order_data: "/user/taxi_prediction/raw/order_data"
+      environment_data: "/user/taxi_prediction/raw/environment_data"
+      weather_data: "/user/taxi_prediction/raw/weather_data"
+      public_opinion: "/user/taxi_prediction/raw/public_opinion"
+    
+    # 处理后数据存储路径
+    processed:
+      gps_trajectory: "/user/taxi_prediction/processed/gps_trajectory"
+      order_data: "/user/taxi_prediction/processed/order_data"
+      environment_data: "/user/taxi_prediction/processed/environment_data"
+      weather_data: "/user/taxi_prediction/processed/weather_data"
+      public_opinion: "/user/taxi_prediction/processed/public_opinion"
+      feature_data: "/user/taxi_prediction/processed/feature_data"
+      prediction_results: "/user/taxi_prediction/processed/prediction_results"
+    
+    # 模型存储路径
+    models:
+      demand_prediction: "/user/taxi_prediction/models/demand_prediction"
+      supply_demand_matching: "/user/taxi_prediction/models/supply_demand_matching"
+      pattern_analysis: "/user/taxi_prediction/models/pattern_analysis"
+
+# 数据采集配置
+data_acquisition:
+  # GPS 轨迹数据采集
+  gps_tracker:
+    data_format: "csv"
+    sampling_interval: 30  # 秒
+    batch_size: 1000
+    flush_interval: 60  # 秒
+    compression: "snappy"
+    
+  # 订单数据采集
+  order_collector:
+    data_format: "json"
+    batch_size: 500
+    flush_interval: 30  # 秒
+    compression: "snappy"
+    
+  # 环境数据采集
+  environment_collector:
+    data_format: "parquet"
+    sampling_interval: 300  # 秒
+    batch_size: 100
+    flush_interval: 300  # 秒
+    compression: "gzip"
+    
+  # 气象数据采集
+  weather_collector:
+    data_format: "csv"
+    sampling_interval: 600  # 秒
+    batch_size: 50
+    flush_interval: 600  # 秒
+    compression: "gzip"
+    api_sources:
+      - name: "OpenWeatherMap"
+        url: "https://api.openweathermap.org/data/2.5"
+        update_interval: 600  # 秒
+        
+  # 舆情数据采集
+  public_opinion_collector:
+    data_format: "json"
+    sampling_interval: 300  # 秒
+    batch_size: 100
+    flush_interval: 300  # 秒
+    compression: "snappy"
+    sources:
+      - name: "Weibo"
+        enabled: true
+      - name: "NewsAPI"
+        enabled: true
+
+# 算法模型配置
+algorithms:
+  # 时空需求挖掘
+  spatial_mining:
+    clustering_algorithm: "DBSCAN"
+    grid_size: 500  # 米
+    time_window: 300  # 秒
+    min_samples: 10
+    eps: 0.001  # 经纬度距离
+    
+  # 需求预测
+  demand_prediction:
+    short_term:
+      horizon: 60  # 分钟
+      model_type: "LSTM"
+      sequence_length: 24
+      features:
+        - "historical_demand"
+        - "time_features"
+        - "weather_features"
+        - "spatial_features"
+      
+    medium_term:
+      horizon: 1440  # 分钟 (24小时)
+      model_type: "Prophet"
+      features:
+        - "historical_demand"
+        - "time_features"
+        - "weather_features"
+        - "holiday_features"
+      
+    long_term:
+      horizon: 10080  # 分钟 (7天)
+      model_type: "ARIMA"
+      features:
+        - "historical_demand"
+        - "time_features"
+        - "seasonal_features"
+    
+  # 供需匹配
+  supply_demand_matching:
+    matching_algorithm: "Hungarian"
+    max_distance: 2000  # 米
+    max_wait_time: 300  # 秒
+    optimization_objective: "min_total_distance"
+    
+  # 运力缺口分析
+  capacity_analysis:
+    threshold_ratio: 0.7  # 供需比阈值
+    alert_levels:
+      high: 0.3
+      medium: 0.5
+      low: 0.7
+    
+  # 出行规律分析
+  pattern_analysis:
+    time_intervals:
+      - "15min"
+      - "30min"
+      - "60min"
+    pattern_types:
+      - "daily"
+      - "weekly"
+      - "monthly"
+      - "seasonal"
+
+# 服务层配置
+services:
+  # API 服务
+  api:
+    host: "0.0.0.0"
+    port: 8080
+    debug: false
+    workers: 4
+    timeout: 120
+    
+  # 数据查询服务
+  query:
+    cache_ttl: 300  # 秒
+    max_results: 10000
+    default_page_size: 100
+    
+  # 报表服务
+  report:
+    output_formats:
+      - "pdf"
+      - "excel"
+      - "csv"
+    schedule:
+      daily: "00:00"
+      weekly: "Monday 00:00"
+      monthly: "1st 00:00"
+
+# 可视化配置
+visualization:
+  # 地图配置
+  map:
+    provider: "openstreetmap"
+    center_lat: 39.9042
+    center_lon: 116.4074
+    default_zoom: 12
+    
+  # 图表配置
+  charts:
+    default_type: "line"
+    color_scheme: "viridis"
+    interactive: true
+    
+  # 实时监控配置
+  realtime:
+    update_interval: 5  # 秒
+    max_data_points: 100
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file:
+    enabled: true
+    path: "/var/log/taxi_prediction"
+    max_size: 10485760  # 10MB
+    backup_count: 5
+  console:
+    enabled: true
+
+# 安全配置
+security:
+  authentication:
+    enabled: true
+    type: "jwt"
+    secret_key: "${SECRET_KEY}"
+    token_expiry: 3600  # 秒
+    
+  authorization:
+    roles:
+      - "admin"
+      - "operator"
+      - "viewer"
+    permissions:
+      admin: ["read", "write", "delete", "manage"]
+      operator: ["read", "write"]
+      viewer: ["read"]
+
+# 性能配置
+performance:
+  # Spark 配置
+  spark:
+    master: "yarn"
+    deploy_mode: "cluster"
+    driver_memory: "4g"
+    executor_memory: "8g"
+    executor_cores: 4
+    num_executors: 10
+    shuffle_partitions: 200
+    
+  # 内存配置
+  memory:
+    max_heap_size: "8g"
+    off_heap_size: "2g"
+    
+  # 并行处理配置
+  parallelism:
+    default_parallelism: 100
+    max_parallelism: 200
